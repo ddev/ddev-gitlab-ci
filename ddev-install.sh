@@ -1,5 +1,8 @@
 #!/usr/bin/ash
 
+# Stop at the first error, so a failed download is not hidden by later errors
+set -eo pipefail
+
 apk add --no-cache bash sudo jq curl tzdata
 adduser -D ddev -g "ddev" -s /bin/bash -D ddev -h /home/ddev
 echo "ddev ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/ddev && chmod 0440 /etc/sudoers.d/ddev
@@ -24,13 +27,17 @@ esac
 mkdir ddev
 
 if [ "$DDEV_VERSION" = "latest" ]; then
-  # Download ddev head (nightly)
-  wget "https://nightly.link/ddev/ddev/workflows/main-build/main/all-ddev-executables.zip"
+  # Download the latest main build, checksums.txt lists the newest assets
+  MAIN_BUILDS_URL="https://github.com/ddev/ddev-main-builds/releases/download/main"
+  wget "${MAIN_BUILDS_URL}/checksums.txt" -O ddev-checksums.txt
+  grep -E "  ddev-linux-${ARCH}-[0-9a-f]+\.zip$" ddev-checksums.txt > ddev-checksum.txt
+  DDEV_ZIP=$(awk '{print $2}' ddev-checksum.txt)
+  wget "${MAIN_BUILDS_URL}/${DDEV_ZIP}"
+  sha256sum -c ddev-checksum.txt
 
-  unzip all-ddev-executables.zip
-  tar xfvz ddev_linux-${ARCH}.* --directory ddev
-  # Extract nightly version from file name
-  LAST_STARTED_VERSION=$(find ddev_linux-${ARCH}* | sed -n "s/.*ddev_linux-${ARCH}\.\(.*\)\.tar\.gz/\1/p")
+  unzip "${DDEV_ZIP}" -d ddev
+  # Get the version from the binary, e.g. v1.24.1-4-gbce95e65e
+  LAST_STARTED_VERSION=$(sudo -u ddev ddev/ddev --version | awk '{print $NF}')
 else
   # Download specific ddev version
   wget "https://github.com/ddev/ddev/releases/download/${DDEV_VERSION}/ddev_linux-${ARCH}.${DDEV_VERSION}.tar.gz"

@@ -18,8 +18,8 @@ setup() {
   run docker-run "ddev --version"
   assert_success
   if [ "$DDEV_VERSION" = "latest" ]; then
-    # The HEAD version contains a hash e.g. v1.24.1-4-gbce95e65e
-    assert_output --regexp 'v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+-[a-z0-9]+'
+    # The HEAD version contains a hash e.g. v1.24.1-4-gbce95e65e or v1.26.0-alpha1-8-g3b15e4a20
+    assert_output --regexp 'v[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9]+)?-[0-9]+-g[a-f0-9]+'
   else
     assert_output --regexp 'v[0-9]+\.[0-9]+\.[0-9]+'
   fi
